@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot Bien-être Mental</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .chat-container {
+            width: 100%;
+            max-width: 400px;
+            height: 80vh;
+            background-color: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .chat-header {
+            background-color: #4a90e2;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+        .chat-messages {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background-color: #f9f9f9;
+        }
+        .message {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 15px;
+            line-height: 1.4;
+            font-size: 0.95em;
+        }
+        .message.user {
+            background-color: #4a90e2;
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 2px;
+        }
+        .message.bot {
+            background-color: #e5e5ea;
+            color: black;
+            align-self: flex-start;
+            border-bottom-left-radius: 2px;
+        }
+        .emotion-tag {
+            font-size: 0.75em;
+            color: #888;
+            margin-top: 5px;
+            text-align: right;
+            display: block;
+        }
+        .chat-input {
+            display: flex;
+            padding: 15px;
+            background-color: white;
+            border-top: 1px solid #eee;
+        }
+        .chat-input input {
+            flex-grow: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            outline: none;
+        }
+        .chat-input button {
+            background-color: #4a90e2;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            margin-left: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="chat-header">Assistant Bien-être</div>
+    <div class="chat-messages" id="chat-messages">
+        <div class="message bot">Bonjour. Je suis là pour vous écouter. Comment vous sentez-vous aujourd'hui ?</div>
+    </div>
+    <div class="chat-input">
+        <input type="text" id="user-input" placeholder="Écrivez votre message..." onkeypress="gererToucheEntree(event)">
+        <button onclick="envoyerMessage()">&#10148;</button>
+    </div>
+</div>
+
+<script>
+    const API_URL = "http://127.0.0.1:8000/chat";
+
+    function ajouterMessage(texte, expediteur, infoSupplementaire = "") {
+        const zoneMessages = document.getElementById("chat-messages");
+        const divMessage = document.createElement("div");
+        divMessage.classList.add("message", expediteur);
+        
+        let contenuHTML = texte;
+        if (infoSupplementaire) {
+            contenuHTML += `<span class="emotion-tag">${infoSupplementaire}</span>`;
+        }
+        
+        divMessage.innerHTML = contenuHTML;
+        zoneMessages.appendChild(divMessage);
+        zoneMessages.scrollTop = zoneMessages.scrollHeight; 
+    }
+
+    async function envoyerMessage() {
+        const champSaisie = document.getElementById("user-input");
+        const texteUtilisateur = champSaisie.value.trim();
+
+        if (texteUtilisateur === "") return;
+
+        ajouterMessage(texteUtilisateur, "user");
+        champSaisie.value = ""; 
+
+        try {
+            const reponse = await fetch(API_URL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    texte: texteUtilisateur,
+                    id_utilisateur: "utilisateur_demo"
+                })
+            });
+
+            if (!reponse.ok) {
+                throw new Error("Erreur serveur API");
+            }
+
+            const donnees = await reponse.json();
+            
+            const infoIA = `[IA: ${donnees.analyse_ia.emotion_dominante} (${(donnees.analyse_ia.score_confiance * 100).toFixed(0)}%)]`;
+            
+            ajouterMessage(donnees.reponse_chatbot, "bot", infoIA);
+
+        } catch (erreur) {
+            console.error(erreur);
+            ajouterMessage("Désolé, je n'arrive pas à me connecter au serveur. Vérifiez que l'API est lancée.", "bot");
+        }
+    }
+
+    function gererToucheEntree(event) {
+        if (event.key === "Enter") {
+            envoyerMessage();
+        }
+    }
+</script>
+
+</body>
+</html>
